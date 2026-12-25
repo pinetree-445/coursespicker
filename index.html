@@ -1,0 +1,2262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>通识选修课 · 选课与出价助手</title>
+<style>
+  :root {
+    --ink: #0f1b33;
+    --ink-2: #3b4a63;
+    --muted: #7c8aa3;
+    --line: #e6ebf4;
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --blue: #2f5fe0;
+    --blue-soft: #eef3ff;
+    --general: #3b6ef5;
+    --science: #d98816;
+    --radius: 16px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.55;
+    background:
+      radial-gradient(1100px 460px at 8% -8%, #e3ecff 0%, rgba(227, 236, 255, 0) 62%),
+      radial-gradient(900px 420px at 100% 0%, #fdf1df 0%, rgba(253, 241, 223, 0) 55%),
+      var(--bg);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 1500px;
+    margin: 0 auto;
+    padding: 22px 28px 40px;
+  }
+
+  /* ---------- 顶部 ---------- */
+  .hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding: 16px 2px 22px;
+  }
+
+  .eyebrow {
+    margin: 0 0 10px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: var(--blue);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 34px;
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    font-weight: 700;
+  }
+
+  .lede {
+    margin: 10px 0 0;
+    max-width: 660px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+
+  .hs {
+    min-width: 96px;
+    padding: 10px 16px 9px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 14px;
+    box-shadow: 0 6px 18px rgba(31, 45, 77, 0.06);
+  }
+
+  .hs dt {
+    margin: 0;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .hs dd {
+    margin: 2px 0 0;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hs dd small {
+    margin-left: 2px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  /* ---------- 按钮 ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s;
+  }
+
+  .btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .btn.primary {
+    background: var(--blue);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(47, 95, 224, 0.25);
+  }
+
+  .btn.primary:hover { background: #234fc7; }
+
+  .btn.primary:disabled {
+    background: #c9d4ee;
+    color: #fff;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .btn.ghost {
+    background: #fff;
+    border-color: #dfe6f2;
+    color: var(--ink-2);
+  }
+
+  .btn.ghost:hover { background: #f5f8ff; border-color: #c3d3ff; color: var(--blue); }
+
+  .btn.ghost:disabled {
+    background: #f8fafd;
+    border-color: #e9eef6;
+    color: #b6c0d0;
+    cursor: not-allowed;
+  }
+
+  .btn.small { height: 30px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+
+  /* ---------- 选课进度条 ---------- */
+  .selection-bar {
+    position: sticky;
+    top: 8px;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    margin-bottom: 16px;
+    padding: 10px 18px;
+    background: rgba(255, 255, 255, 0.94);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border: 1px solid #dfe7f5;
+    border-radius: 16px;
+    box-shadow: 0 8px 26px rgba(31, 45, 77, 0.08);
+  }
+
+  .sb-main {
+    flex: 1 1 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .sb-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+  }
+
+  .sb-kicker {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .sb-credits { display: inline-flex; align-items: baseline; gap: 5px; }
+
+  .sb-credits-label { font-size: 12px; color: var(--muted); }
+
+  .sb-credits b {
+    font-size: 27px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .sb-credits-unit { font-size: 12px; color: var(--muted); }
+
+  .sb-status {
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .sb-status.idle { background: #eef2f9; color: var(--muted); }
+  .sb-status.ok { background: #e6f6ec; color: #1a7f42; }
+  .sb-status.warn { background: #fff3e0; color: #b45309; }
+
+  .sb-needs {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+
+  .sb-meters { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+
+  .meter {
+    flex: 1 1 170px;
+    max-width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .meter-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  .meter-top b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .meter-top em {
+    margin-left: 4px;
+    font-style: normal;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .meter-track {
+    height: 6px;
+    border-radius: 999px;
+    background: #edf1f8;
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    width: 0;
+    border-radius: inherit;
+    transition: width 0.25s ease;
+  }
+
+  .meter.sci .meter-fill { background: linear-gradient(90deg, #f2b459, #d98816); }
+  .meter.gen .meter-fill { background: linear-gradient(90deg, #7c9cf5, #2f5fe0); }
+
+  .sb-side {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .sb-candidates {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .sb-actions { display: flex; gap: 8px; }
+
+  /* ---------- 筛选栏 ---------- */
+  .toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 16px;
+    padding: 14px 18px 16px;
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 26px rgba(31, 45, 77, 0.05);
+  }
+
+  .toolbar-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 22px;
+    align-items: flex-end;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .field-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+
+  .grow { flex: 1 1 240px; }
+
+  .week-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .wk {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid #e2e8f2;
+    border-radius: 10px;
+    background: #fff;
+    color: #334155;
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, box-shadow 0.14s, transform 0.14s;
+  }
+
+  .wk:hover { border-color: #b9c9f2; background: #f7f9ff; }
+  .wk:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .wk-n {
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wk-c {
+    margin-top: 3px;
+    font-size: 10px;
+    color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wk[aria-pressed="true"] {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(47, 95, 224, 0.28);
+  }
+
+  .wk[aria-pressed="true"] .wk-c { color: #dbe6ff; }
+
+  .seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    background: #f1f5fb;
+    border-radius: 10px;
+  }
+
+  .seg button {
+    padding: 7px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #475569;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.14s, color 0.14s, box-shadow 0.14s;
+  }
+
+  .seg button:hover { color: var(--ink); }
+  .seg button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+
+  .seg button[aria-pressed="true"] {
+    background: #fff;
+    color: #1e3a8a;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  }
+
+  .search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-wrap svg {
+    position: absolute;
+    left: 12px;
+    width: 15px;
+    height: 15px;
+    color: #98a5bb;
+    pointer-events: none;
+  }
+
+  .search-wrap input {
+    width: 100%;
+    height: 40px;
+    padding: 0 12px 0 35px;
+    border: 1px solid #dfe5f0;
+    border-radius: 10px;
+    background: #fbfcff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .search-wrap input::placeholder { color: #a6b2c6; }
+
+  .search-wrap input:focus {
+    border-color: #9db4ff;
+    box-shadow: 0 0 0 3px rgba(47, 95, 224, 0.12);
+  }
+
+  /* ---------- 主体布局 ---------- */
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 344px;
+    gap: 18px;
+    align-items: start;
+  }
+
+  /* ---------- 日历 ---------- */
+  .cal-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 10px 34px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
+  }
+
+  .cal-scroll { overflow-x: auto; }
+
+  .calendar {
+    display: grid;
+    grid-template-columns: 64px repeat(7, minmax(0, 1fr));
+    grid-template-rows: 46px auto;
+    min-width: 980px;
+  }
+
+  .cal-corner {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    background: #fafbfe;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+
+  .day-head {
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 46px;
+    border-bottom: 1px solid var(--line);
+    border-right: 1px solid #f1f4fa;
+    background: #fafbfe;
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .day-head.weekend { background: #f7f9ff; }
+
+  .day-count {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #eef2f9;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .time-axis {
+    grid-column: 1;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--line);
+    background: #fafbfe;
+  }
+
+  .time-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 1px dashed #eef2f8;
+    color: #93a1b8;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+  }
+
+  .day-col {
+    position: relative;
+    grid-row: 2;
+    border-right: 1px solid #f1f4fa;
+    background-color: #fff;
+    background-image: linear-gradient(to bottom, #eff2f8 1px, transparent 1px);
+    background-size: 100% 58px;
+    background-position: 0 0;
+  }
+
+  .day-col.weekend { background-color: #fcfdff; }
+
+  /* ---------- 课程块 ---------- */
+  .block {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 3px 4px;
+    overflow: hidden;
+    border: 1px solid #dbe2ee;
+    border-left: 3px solid var(--cat, #64748b);
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+    transition: box-shadow 0.12s, border-color 0.12s, transform 0.12s;
+  }
+
+  .block.cat-general { --cat: var(--general); background: #f5f8ff; }
+  .block.cat-science { --cat: var(--science); background: #fffaf1; }
+  .block.cat-mixed { --cat: #64748b; background: #f8fafc; }
+
+  .block:hover {
+    z-index: 3;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(30, 58, 138, 0.14);
+  }
+
+  .block:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; z-index: 4; }
+
+  .block.selected {
+    z-index: 4;
+    box-shadow: 0 0 0 2px var(--blue), 0 8px 18px rgba(30, 58, 138, 0.16);
+  }
+
+  .block.highlight {
+    z-index: 5;
+    outline: 3px solid #f0a020;
+    outline-offset: 2px;
+  }
+
+  .block.chosen {
+    border-color: #8fbfa0;
+    background: #f1fbf4;
+    box-shadow: 0 0 0 1px #8fbfa0, 0 4px 10px rgba(26, 127, 66, 0.1);
+  }
+
+  .block.chosen.selected { box-shadow: 0 0 0 2px var(--blue), 0 8px 18px rgba(30, 58, 138, 0.16); }
+
+  .block-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 3px;
+    flex: none;
+    font-size: 10px;
+    line-height: 1.35;
+    color: #5b6b85;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .block-time { white-space: nowrap; }
+
+  .block-count {
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--cat);
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: inset 0 0 0 1px rgba(100, 116, 139, 0.14);
+  }
+
+  .block.chosen .block-count { background: #1a7f42; color: #fff; box-shadow: none; }
+
+  .block-names {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  .block-names::-webkit-scrollbar { width: 4px; }
+  .block-names::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 2px; }
+
+  .block-name {
+    position: relative;
+    flex: none;
+    padding-left: 9px;
+    overflow: hidden;
+    color: #1e293b;
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .block-name::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 6px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #94a3b8;
+  }
+
+  .block-name.nm-general::before { background: var(--general); }
+  .block-name.nm-science::before { background: var(--science); }
+
+  .block-name.chosen-nm {
+    color: #166534;
+    font-weight: 600;
+  }
+
+  .block-name.chosen-nm::before {
+    content: "✓";
+    top: 0;
+    left: 0;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background: none;
+    color: #1a7f42;
+    font-size: 10px;
+    line-height: 1.65;
+  }
+
+  .block-name.highlight-nm {
+    border-radius: 4px;
+    background: #ffefc4;
+    font-weight: 600;
+  }
+
+  .cal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 18px;
+    border-top: 1px solid var(--line);
+    background: #fcfdff;
+    color: var(--ink-2);
+    font-size: 12px;
+  }
+
+  .legend-tip { margin-left: auto; color: var(--muted); }
+
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+    vertical-align: 1px;
+  }
+
+  .dot-general { background: var(--general); }
+  .dot-science { background: var(--science); }
+
+  /* ---------- 右侧面板 ---------- */
+  .panel {
+    position: sticky;
+    top: 118px;
+    max-height: calc(100vh - 136px);
+    overflow-y: auto;
+    padding: 20px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 10px 34px rgba(15, 23, 42, 0.06);
+    scrollbar-width: thin;
+  }
+
+  .panel-kicker {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: var(--blue);
+  }
+
+  .panel-title {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+  }
+
+  .panel-hint {
+    margin: 14px 0 0;
+    font-size: 12px;
+    line-height: 1.75;
+    color: var(--muted);
+  }
+
+  .empty {
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.75;
+  }
+
+  .panel-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 14px;
+    padding: 6px 10px;
+    border: 1px solid #e1e7f2;
+    border-radius: 9px;
+    background: #fff;
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, color 0.14s;
+  }
+
+  .panel-back:hover { background: #f5f8ff; border-color: #c9d7ff; color: var(--blue); }
+
+  /* 选课计划 */
+  .plan-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .plan-item {
+    --pc: #64748b;
+    padding: 10px 12px;
+    border: 1px solid #e8edf6;
+    border-left: 3px solid var(--pc);
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .plan-item.cat-general { --pc: var(--general); }
+  .plan-item.cat-science { --pc: var(--science); }
+
+  .plan-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .plan-head h3 {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    font-weight: 600;
+  }
+
+  .plan-remove {
+    flex: none;
+    padding: 2px 4px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #8a97ab;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .plan-remove:hover { color: #c2410c; background: #fff3ea; }
+
+  .plan-meta {
+    margin: 4px 0 0;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .plan-time {
+    margin: 5px 0 0;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+
+  .plan-rules {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: #f8faff;
+    border: 1px solid #edf2fb;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--ink-2);
+  }
+
+  .plan-rules b { color: var(--ink); }
+
+  /* 课程卡片 */
+  .course-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .course-card {
+    --cc: #64748b;
+    padding: 11px 12px;
+    border: 1px solid #e8edf6;
+    border-left: 3px solid var(--cc);
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .course-card.cat-general { --cc: var(--general); }
+  .course-card.cat-science { --cc: var(--science); }
+
+  .cc-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .cc-head h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .tag {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .tag-general { background: #edf3ff; color: #2c56c9; }
+  .tag-science { background: #fff2dc; color: #a15c08; }
+
+  .cc-sub { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+
+  .cc-time {
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+
+  .cc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cc-meta li {
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #f5f7fb;
+    color: var(--ink-2);
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .cc-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .cc-actions .cc-select {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+  }
+
+  .cc-select {
+    width: 100%;
+    height: 32px;
+    border: 1px solid #cfdcff;
+    border-radius: 9px;
+    background: #f4f8ff;
+    color: #2450c8;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, color 0.14s;
+  }
+
+  .cc-highlight {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 32px;
+    border: 1px solid #f0d3a1;
+    border-radius: 9px;
+    background: #fffaf0;
+    color: #a15c08;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, color 0.14s;
+  }
+
+  .cc-highlight:hover { background: #fff3dc; border-color: #e8bd7f; }
+  .cc-highlight:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .cc-highlight.active { background: #fff1cc; border-color: #e0a64a; color: #8a4b06; }
+
+  .plan-view {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 6px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--blue);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .plan-view:hover { text-decoration: underline; }
+  .plan-view:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+  .plan-view.active { color: #a15c08; }
+
+  .cc-select:hover { background: #e8f0ff; border-color: #a9c0ff; }
+  .cc-select:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+  .cc-select.chosen {
+    background: #eefbf2;
+    border-color: #b7e4c4;
+    color: #1a7f42;
+  }
+
+  .cc-select.chosen:hover {
+    background: #fdf1ec;
+    border-color: #f3c1ab;
+    color: #b4441f;
+  }
+
+  /* ---------- 出价方案 ---------- */
+  .bids-view { display: none; }
+
+  .workspace.bids-mode { grid-template-columns: 1fr; }
+
+  .workspace.bids-mode .bids-view { display: block; }
+  .workspace.bids-mode .cal-card,
+  .workspace.bids-mode .panel { display: none; }
+
+  body.bids-mode .toolbar { display: none; }
+
+  .bids-view {
+    padding: 22px 24px 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: 0 10px 34px rgba(15, 23, 42, 0.06);
+  }
+
+  .bids-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .bids-head .eyebrow { margin-bottom: 8px; }
+
+  .bids-head h2 {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+  }
+
+  .bids-head .lede { margin-top: 8px; }
+
+  .bids-summary { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .bs-item {
+    min-width: 112px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 14px;
+    background: #f7f9fd;
+    border: 1px solid #edf1f8;
+    border-radius: 12px;
+  }
+
+  .bs-item span { font-size: 11px; color: var(--muted); }
+
+  .bs-item b {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bids-warning {
+    margin-top: 14px;
+    padding: 10px 14px;
+    border: 1px solid #ffe0b3;
+    border-radius: 12px;
+    background: #fff6e8;
+    color: #92400e;
+    font-size: 12.5px;
+    line-height: 1.7;
+  }
+
+  .bids-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin: 18px 0 12px;
+  }
+
+  .bids-note { font-size: 12px; color: var(--muted); }
+
+  .mult-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .mult-field input {
+    width: 68px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #dfe5f0;
+    border-radius: 8px;
+    background: #fbfcff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+
+  .mult-field input:focus {
+    border-color: #9db4ff;
+    box-shadow: 0 0 0 3px rgba(47, 95, 224, 0.12);
+  }
+
+  .bids-table-wrap {
+    overflow-x: auto;
+    border: 1px solid #e8edf6;
+    border-radius: 14px;
+  }
+
+  .bid-table {
+    width: 100%;
+    min-width: 820px;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .bid-table th {
+    padding: 10px 14px;
+    text-align: left;
+    background: #fafbfe;
+    border-bottom: 1px solid #e8edf6;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .bid-table td {
+    padding: 12px 14px;
+    vertical-align: middle;
+    border-bottom: 1px solid #f0f3f9;
+  }
+
+  .bid-table tr:last-child td { border-bottom: 0; }
+
+  .bt-name { font-size: 13.5px; font-weight: 600; line-height: 1.45; color: var(--ink); }
+
+  .bt-sub { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+
+  .bt-credit { margin-left: 5px; font-size: 12px; color: var(--ink-2); }
+
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .bt-bid { font-size: 18px; font-weight: 700; color: var(--blue); }
+
+  .bt-bid-unit { margin-left: 2px; font-size: 11px; color: var(--muted); }
+
+  .bt-prob b { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .prob-track {
+    width: 100px;
+    height: 6px;
+    margin-top: 5px;
+    border-radius: 999px;
+    background: #edf1f8;
+    overflow: hidden;
+  }
+
+  .prob-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #6b8ff5, #2f5fe0);
+  }
+
+  .n-input {
+    width: 84px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #dfe5f0;
+    border-radius: 8px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+  }
+
+  .n-input:focus {
+    border-color: #9db4ff;
+    box-shadow: 0 0 0 3px rgba(47, 95, 224, 0.12);
+  }
+
+  .bids-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    margin-top: 14px;
+  }
+
+  .bids-foot-note {
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+
+  .bids-foot-note b { color: var(--ink); }
+
+  .bids-assume {
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px dashed #e6ebf4;
+    font-size: 11.5px;
+    line-height: 1.85;
+    color: var(--muted);
+  }
+
+  .bids-assume b { color: var(--ink-2); }
+
+  .foot {
+    margin: 22px 2px 0;
+    color: var(--muted);
+    font-size: 11.5px;
+    line-height: 1.85;
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 1400px) {
+    .workspace { grid-template-columns: 1fr; }
+    .panel { position: static; max-height: none; }
+  }
+
+  @media (max-width: 900px) {
+    .selection-bar { position: static; }
+    .sb-side { flex-direction: row; width: 100%; align-items: center; justify-content: space-between; }
+  }
+
+  @media (max-width: 720px) {
+    .page { padding: 16px 14px 30px; }
+    h1 { font-size: 27px; }
+    .hero { gap: 16px; padding-bottom: 16px; }
+    .hero-stats { width: 100%; }
+    .hs { flex: 1 1 0; min-width: 0; padding: 9px 12px; }
+    .hs dd { font-size: 19px; }
+    .toolbar { padding: 12px 14px 14px; }
+    .legend-tip { margin-left: 0; width: 100%; }
+    .cal-legend { gap: 8px 16px; }
+    .bids-view { padding: 16px 14px; }
+    .bids-head h2 { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <div>
+      <p class="eyebrow">通识选修课 · 选课参考</p>
+      <h1>选课与出价助手</h1>
+      <p class="lede">全部课程显示在同一张单周课表里（上课周次见课程详情）；点开课程块即可把课程加入选课计划，上方实时统计已选学分，页面会自动排除与已选课程实际周次冲突的课程及同名课程。选满要求后，可停止选择并生成每门课的建议出价与中标概率。</p>
+    </div>
+    <dl class="hero-stats">
+      <div class="hs"><dt>课程</dt><dd><span id="statCourses">–</span><small>门次</small></dd></div>
+      <div class="hs"><dt>总容量</dt><dd><span id="statCapacity">–</span><small>人次</small></dd></div>
+      <div class="hs"><dt>开课周次</dt><dd><span id="statWeeks">–</span><small>周</small></dd></div>
+    </dl>
+  </header>
+
+  <section class="selection-bar" aria-label="选课进度">
+    <div class="sb-main">
+      <div class="sb-head">
+        <span class="sb-kicker">选课进度</span>
+        <span class="sb-credits"><span class="sb-credits-label">已选</span><b id="sbCredits">0</b><span class="sb-credits-unit">学分</span></span>
+        <span class="sb-status idle" id="sbStatus">尚未选课</span>
+      </div>
+      <p class="sb-needs" id="sbNeeds">至少 3 科学与探索学分 + 2 普通学分；科学溢出可抵普通。</p>
+      <div class="sb-meters">
+        <div class="meter sci">
+          <div class="meter-top"><span>科学与探索</span><span><b id="sbSci">0</b> / 3 学分</span></div>
+          <div class="meter-track"><div class="meter-fill" id="sbSciFill"></div></div>
+        </div>
+        <div class="meter gen">
+          <div class="meter-top"><span>普通 <em id="sbGenNote">科学溢出可抵</em></span><span><b id="sbGen">0</b> / 2 学分</span></div>
+          <div class="meter-track"><div class="meter-fill" id="sbGenFill"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="sb-side">
+      <span class="sb-candidates" id="sbCandidates">可选 60 门</span>
+      <div class="sb-actions">
+        <button type="button" class="btn ghost" id="undoBtn" title="撤销上一次选课、移出或清空；在出价方案页点击则返回选课" disabled>上一步</button>
+        <button type="button" class="btn primary" id="primaryBtn" disabled>停止选择并计算</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="toolbar" aria-label="筛选条件">
+    <div class="toolbar-row">
+      <div class="field">
+        <span class="field-label">类别</span>
+        <div class="seg" id="catFilter" role="group" aria-label="课程类别">
+          <button type="button" class="cf-btn" data-cat="all" aria-pressed="true">全部</button>
+          <button type="button" class="cf-btn" data-cat="普通" aria-pressed="false">普通</button>
+          <button type="button" class="cf-btn" data-cat="科学与探索" aria-pressed="false">科学与探索</button>
+        </div>
+      </div>
+      <div class="field grow">
+        <label class="field-label" for="search">搜索</label>
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input id="search" type="search" placeholder="课程名、教师或课程号" autocomplete="off">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="workspace" id="workspace">
+
+    <section class="bids-view" id="bidsView" aria-label="出价方案">
+      <div class="bids-head">
+        <div>
+          <p class="eyebrow">出价方案 · 模型估算</p>
+          <h2>建议出价与中标概率</h2>
+          <p class="lede" id="bidsLede"></p>
+        </div>
+        <div class="bids-summary">
+          <div class="bs-item"><span>模型下达标概率</span><b id="bidsGoal">–</b></div>
+          <div class="bs-item"><span>已分配权重</span><b id="bidsBudget">–</b></div>
+        </div>
+      </div>
+
+      <div class="bids-warning" id="bidsWarning" hidden></div>
+
+      <div class="bids-controls">
+        <span class="field-label">竞争情景</span>
+        <div class="seg" id="scenarioSeg" role="group" aria-label="竞争情景">
+          <button type="button" class="sc-btn" data-mult="1" aria-pressed="false">无竞争 ×1.0</button>
+          <button type="button" class="sc-btn" data-mult="1.5" aria-pressed="true">基准 ×1.5</button>
+          <button type="button" class="sc-btn" data-mult="3" aria-pressed="false">激烈 ×3.0</button>
+        </div>
+        <label class="mult-field">自定义倍数 <input id="multInput" type="number" min="0.1" max="10" step="0.1" value="1.5" aria-label="自定义竞争倍数"> ×</label>
+        <span class="bids-note">预计报名 = 容量 × 倍数（上限 450 人），可逐门修改；切换情景或倍数会清除逐门修改。</span>
+      </div>
+
+      <div class="bids-table-wrap">
+        <table class="bid-table">
+          <thead>
+            <tr>
+              <th>课程</th>
+              <th>类别 · 学分</th>
+              <th>容量</th>
+              <th>预计报名</th>
+              <th>建议出价</th>
+              <th>中标概率</th>
+            </tr>
+          </thead>
+          <tbody id="bidsBody"></tbody>
+        </table>
+      </div>
+
+      <div class="bids-foot">
+        <span class="bids-foot-note" id="bidsFootNote"></span>
+        <button type="button" class="btn ghost small" id="copyBtn">复制方案</button>
+      </div>
+
+      <p class="bids-assume">
+        <b>估算说明：</b>① 预计报名人数 N = 容量 × 竞争倍数（基准 1.5×，上限 450 人；逐门修改后以修改值为准）；② 其他报名者的单门课出价视为在 1–100 权重间均匀分布，同价随机；③ 各课程录取事件相互独立；④ 出价无论是否中签均扣除，未分配权重不产生收益。表中概率为模型估算，不是实际录取结果；请结合你对课程热度的判断调整预计报名人数。
+      </p>
+    </section>
+
+    <section class="cal-card" aria-label="周课表">
+      <div class="cal-scroll">
+        <div class="calendar" id="calendar"></div>
+      </div>
+      <div class="cal-legend">
+        <span><i class="dot dot-general"></i>普通</span>
+        <span><i class="dot dot-science"></i>科学与探索</span>
+        <span class="legend-tip">同一时段多门课并排显示，块内可滚动；课程名前 ✓ 为已选课程；冲突按实际上课周次判断</span>
+      </div>
+    </section>
+
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </main>
+
+  <footer class="foot">
+    数据来源：通识选修课_清洗去重.csv。所有课程合并显示在一张单周课表里；选课冲突仍按实际上课周次判断：同一星期、节次重叠且周次有交集才视为冲突。原表未注明地点的课程不显示地点。选课计划同时按“同名课程”排除其他教学班；出价方案为页面所列假设下的模型估算，不是实际录取结果。
+  </footer>
+
+</div>
+
+<script>
+const COURSES = [{"id":"A123006","name":"工程伦理","teacher":"曹卓坤、张树才","timeText":"第1-4、6-8周 周六；第5周 周日","slots":[{"weeks":[1,2,3,4,6,7,8],"weekday":5,"start":3,"end":4,"room":""},{"weeks":[5],"weekday":6,"start":3,"end":4,"room":""}],"capacity":60,"category":"普通","credits":1.0,"grade":"五级制"},{"id":"A122928","name":"现当代艺术简史","teacher":"张燕楠、Edoardo Villata","timeText":"第1-16周 周一","slots":[{"weeks":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"weekday":0,"start":7,"end":8,"room":""}],"capacity":40,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A119328","name":"环境概念","teacher":"韩晓禹","timeText":"第1-6周 周一、周四","slots":[{"weeks":[1,2,3,4,5,6],"weekday":3,"start":5,"end":6,"room":""},{"weeks":[1,2,3,4,5,6],"weekday":0,"start":7,"end":8,"room":""}],"capacity":150,"category":"普通","credits":1.5,"grade":"百分制"},{"id":"A120071","name":"环境概念","teacher":"李茹","timeText":"第1-3、6周 周一；第1-8周 周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":7,"end":8,"room":""},{"weeks":[1,2,3,6],"weekday":0,"start":7,"end":8,"room":""}],"capacity":150,"category":"普通","credits":1.5,"grade":"百分制"},{"id":"A121387","name":"企业管理概论","teacher":"朱春红","timeText":"第9-17周 周一；第10-16周 周五","slots":[{"weeks":[9,10,11,12,13,14,15,16,17],"weekday":0,"start":7,"end":8,"room":""},{"weeks":[10,11,12,13,14,15,16],"weekday":4,"start":5,"end":6,"room":""}],"capacity":90,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A119717","name":"材料与微生物的那些事儿","teacher":"徐大可、周恩泽、李祥宇、张丹妮、李中、张明星","timeText":"第10-17周 周一、周三","slots":[{"weeks":[10,11,12,13,14,15,16,17],"weekday":2,"start":7,"end":8,"room":"大成101"},{"weeks":[10,11,12,13,14,15,16,17],"weekday":0,"start":7,"end":8,"room":"大成105"}],"capacity":150,"category":"普通","credits":2.0,"grade":"五级制"},{"id":"A123034","name":"走进海洋材料世界","teacher":"刘叡","timeText":"第1-8周 周一、周四","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":7,"end":8,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":3,"start":5,"end":6,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"五级制"},{"id":"A123036","name":"纳米科技与现代战争","teacher":"申勇峰、佟伟平","timeText":"第9-17周 周一；第10-16周 周三","slots":[{"weeks":[9,10,11,12,13,14,15,16,17],"weekday":0,"start":7,"end":8,"room":""},{"weeks":[10,11,12,13,14,15,16],"weekday":2,"start":9,"end":10,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"五级制"},{"id":"A120021","name":"智能制造","teacher":"王昭东","timeText":"第1-8周 周一、周四","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":3,"start":5,"end":6,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":7,"end":8,"room":""}],"capacity":90,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A123041","name":"奇妙的天然材料及仿生前沿","teacher":"邹清川、李洪梅","timeText":"第1-8周 周一","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":7,"end":8,"room":""}],"capacity":150,"category":"科学与探索","credits":1.0,"grade":"五级制"},{"id":"A123020","name":"合唱排练基础","teacher":"石光","timeText":"第1-8周 周一、周五","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":10,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":4,"start":9,"end":10,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A122527","name":"资源与环境","teacher":"邱景平、孙晓刚","timeText":"第9、11-17周 周一","slots":[{"weeks":[9,11,12,13,14,15,16,17],"weekday":0,"start":9,"end":10,"room":""}],"capacity":150,"category":"普通","credits":1.0,"grade":"五级制"},{"id":"A119327","name":"典籍里的选矿智慧","teacher":"余建文、高鹏","timeText":"第1-8周 周一","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":10,"room":""}],"capacity":150,"category":"科学与探索","credits":1.0,"grade":"五级制"},{"id":"A121120","name":"增材制造及其思维","teacher":"安希忠、邹清川","timeText":"第1-8周 周一、周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":10,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":5,"end":6,"room":""}],"capacity":50,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A121232","name":"环境与可持续发展","teacher":"南相莉、田昂","timeText":"第1-8周 周一、周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":9,"end":10,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":10,"room":""}],"capacity":120,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A119294","name":"材料与环境","teacher":"李凤华","timeText":"第1-8周 周一、周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":7,"end":8,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":10,"room":""}],"capacity":50,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A123945","name":"智能材料与器件","teacher":"石俊杰、贺振坤、张树才、刘璐、李犁","timeText":"第9-17周 周一；第10-16周 周三","slots":[{"weeks":[9,10,11,12,13,14,15,16,17],"weekday":0,"start":9,"end":10,"room":""},{"weeks":[10,11,12,13,14,15,16],"weekday":2,"start":9,"end":10,"room":""}],"capacity":40,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A121227","name":"环境与可持续发展","teacher":"狄跃忠、王耀武、王聪、钟明、彭建平","timeText":"第1-8周 周一、周五","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":4,"start":7,"end":8,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":10,"room":""}],"capacity":120,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A121231","name":"环境与可持续发展","teacher":"杨晓红、陈敏、张浩","timeText":"第1-8周 周一、周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":10,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":5,"end":6,"room":""}],"capacity":120,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A122786","name":"产品结构设计","teacher":"吕春梅","timeText":"第1-8周 周一","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":12,"room":""}],"capacity":20,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A119315","name":"3D成像技术","teacher":"何庆","timeText":"第1-8周 周一、周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":9,"end":10,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":10,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A119295","name":"智能电子和信息技术","teacher":"刘纪红","timeText":"第1-8周 周一","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":12,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A123285","name":"智能电子和信息技术","teacher":"田亚男","timeText":"第1-8周 周一","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":12,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A119310","name":"电子信息科学与技术导引","teacher":"杨丹、李贞妮、闫欣","timeText":"第1-8周 周一","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":12,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A119268","name":"人工智能基础","teacher":"叶柠","timeText":"第1-8周 周一","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":12,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A119307","name":"电子数据采集与分析通识方法","teacher":"兰博","timeText":"第1-8周 周一","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":12,"room":""}],"capacity":150,"category":"普通","credits":2.0,"grade":"五级制"},{"id":"A119305","name":"风险投资理论与实务","teacher":"李亚宁","timeText":"第1-8周 周一","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":12,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"五级制"},{"id":"A123367","name":"风险投资理论与实务","teacher":"李亚宁","timeText":"第9-16周 周一","slots":[{"weeks":[9,10,11,12,13,14,15,16],"weekday":0,"start":9,"end":12,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"五级制"},{"id":"A124982","name":"智能制造","teacher":"李云杰","timeText":"第1-8周 周一、周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":9,"end":10,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":5,"end":6,"room":""}],"capacity":70,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A124389","name":"人工智能导论","teacher":"翟莹莹","timeText":"第9-16周 周一","slots":[{"weeks":[9,10,11,12,13,14,15,16],"weekday":0,"start":9,"end":12,"room":"实验楼614计算机实验室（五）"}],"capacity":30,"category":"科学与探索","credits":2.0,"grade":"五级制"},{"id":"A120934","name":"看不见的电磁有大应用","teacher":"王高松","timeText":"第1-6周 周一、周三","slots":[{"weeks":[1,2,3,4,5,6],"weekday":0,"start":9,"end":10,"room":"大成105"},{"weeks":[1,2,3,4,5,6],"weekday":2,"start":9,"end":10,"room":"大成105"}],"capacity":150,"category":"科学与探索","credits":1.5,"grade":"五级制"},{"id":"A120239","name":"材料的微观探索","teacher":"孙本哲","timeText":"第10-17周 周一、周三","slots":[{"weeks":[10,11,12,13,14,15,16,17],"weekday":2,"start":7,"end":8,"room":"大成201"},{"weeks":[10,11,12,13,14,15,16,17],"weekday":0,"start":9,"end":10,"room":"大成201"}],"capacity":150,"category":"普通","credits":2.0,"grade":"五级制"},{"id":"A119309","name":"生活中的设计—产品功能与结构","teacher":"吕春梅","timeText":"第1-8周 周二","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":1,"start":9,"end":12,"room":"机410"}],"capacity":20,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A123007","name":"工程伦理","teacher":"王聪、周密","timeText":"第1-8周 周二","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":1,"start":9,"end":10,"room":""}],"capacity":60,"category":"普通","credits":1.0,"grade":"五级制"},{"id":"A119316","name":"智能感知与计算成像","teacher":"刘易凡、王琦","timeText":"第1-8周 周二","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":1,"start":9,"end":10,"room":""}],"capacity":150,"category":"科学与探索","credits":1.0,"grade":"五级制"},{"id":"A119308","name":"金融学基础","teacher":"吴冬梅","timeText":"第1-8周 周二","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":1,"start":9,"end":12,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A125330","name":"工程职业道德与科技写作","teacher":"祖国胤","timeText":"第1-8周 周二、周五","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":4,"start":9,"end":10,"room":"大成114"},{"weeks":[1,2,3,4,5,6,7,8],"weekday":1,"start":9,"end":10,"room":"大成114"}],"capacity":54,"category":"普通","credits":2.0,"grade":"五级制"},{"id":"A121230","name":"环境与可持续发展","teacher":"邓志银、闫姝、刘福斌、董艳伍","timeText":"第1-8周 周三、周五","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":4,"start":5,"end":6,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":5,"end":6,"room":""}],"capacity":120,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A122170","name":"环境概念","teacher":"张晓","timeText":"第10-15周 周三、周五","slots":[{"weeks":[10,11,12,13,14,15],"weekday":2,"start":5,"end":6,"room":""},{"weeks":[10,11,12,13,14,15],"weekday":4,"start":5,"end":6,"room":""}],"capacity":150,"category":"普通","credits":1.5,"grade":"五级制"},{"id":"A121102","name":"航空航天和航海领域的金属材料","teacher":"柳金龙、牟娟","timeText":"第1-8周 周三、周五","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":5,"end":6,"room":""},{"weeks":[1,3],"weekday":4,"start":5,"end":6,"room":""},{"weeks":[2,4,5,6,7,8],"weekday":4,"start":9,"end":10,"room":""}],"capacity":150,"category":"普通","credits":2.0,"grade":"五级制"},{"id":"A121785","name":"智能制造（双语）","teacher":"刘振宇、吴思炜","timeText":"第1-8周 周三、周五","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":4,"start":9,"end":10,"room":"大成109"},{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":5,"end":6,"room":"大成101"}],"capacity":150,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A121121","name":"增材制造及其思维","teacher":"安希忠、邹清川","timeText":"第1-8周 周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":7,"end":8,"room":""}],"capacity":50,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A120005","name":"走进物联网","teacher":"刘凤国、陶文举","timeText":"第1-8周 周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":7,"end":8,"room":""}],"capacity":20,"category":"普通","credits":1.0,"grade":"百分制"},{"id":"A120080","name":"电池储能科学与技术","teacher":"谢宏伟、宁志强、宋秋实、高帅波","timeText":"第1-8周 周一、周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":7,"end":8,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":0,"start":7,"end":8,"room":""}],"capacity":40,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A123949","name":"智能材料与器件","teacher":"李犁、刘璇、栾井依","timeText":"第9-17周 周一；第10-16周 周三","slots":[{"weeks":[9,10,11,12,13,14,15,16,17],"weekday":0,"start":7,"end":8,"room":""},{"weeks":[10,11,12,13,14,15,16],"weekday":2,"start":7,"end":8,"room":""}],"capacity":40,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A120315","name":"化学与社会","teacher":"桑晓光、王锦霞、徐君莉","timeText":"第1-8、10-17周 周三","slots":[{"weeks":[1,2,3,4,5,6,7,8,10,11,12,13,14,15,16,17],"weekday":2,"start":7,"end":8,"room":""}],"capacity":150,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A120905","name":"数据科学与计算智能（Matlab）","teacher":"李封","timeText":"第1-8周 周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":5,"end":8,"room":"实验楼614计算机实验室（五）"}],"capacity":37,"category":"普通","credits":2.0,"grade":"五级制"},{"id":"A120253","name":"常用工具软件及其在冶金中的应用","teacher":"李阳、刘福斌、耿鑫、姜周华","timeText":"第1-4周 周三；第1-8周 周五","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":4,"start":9,"end":10,"room":""},{"weeks":[1,2,3,4],"weekday":2,"start":9,"end":10,"room":""}],"capacity":40,"category":"普通","credits":1.5,"grade":"百分制"},{"id":"A121229","name":"环境与可持续发展","teacher":"丁玉石、卢佳垚、黄文龙","timeText":"第1-8周 周三、周五","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":9,"end":10,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":4,"start":9,"end":10,"room":""}],"capacity":120,"category":"普通","credits":2.0,"grade":"百分制"},{"id":"A119300","name":"智能网联汽车技术","teacher":"李文锋、赵晶","timeText":"第1-8周 周三、周五","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":9,"end":10,"room":""},{"weeks":[1,2,3,4,5,6,7,8],"weekday":4,"start":9,"end":10,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A123008","name":"工程伦理","teacher":"姜涛、石俊杰","timeText":"第1-8周 周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":9,"end":10,"room":""}],"capacity":60,"category":"普通","credits":1.0,"grade":"五级制"},{"id":"A123284","name":"智能电子和信息技术","teacher":"刘纪红","timeText":"第1-8周 周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":9,"end":12,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A123286","name":"智能电子和信息技术","teacher":"田亚男","timeText":"第1-8周 周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":9,"end":12,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A123287","name":"电子信息科学与技术导引","teacher":"李贞妮、杨丹、闫欣","timeText":"第1-8周 周三","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":2,"start":9,"end":12,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A121963","name":"摩擦与润滑","teacher":"卢小鹏、赵阳","timeText":"第10-17周 周三、周五","slots":[{"weeks":[10,11,12,13,14,15,16,17],"weekday":2,"start":9,"end":10,"room":""},{"weeks":[10,11,12,13,14,15,16,17],"weekday":4,"start":9,"end":10,"room":""}],"capacity":150,"category":"普通","credits":2.0,"grade":"五级制"},{"id":"A119291","name":"冶金资源综合利用与环境保护","teacher":"刘承军、孙丽枫、张波、邱吉雨、王野光、赵青","timeText":"第9-16周 周一；第10-17周 周五","slots":[{"weeks":[9,10,11,12,13,14,15,16],"weekday":0,"start":7,"end":8,"room":""},{"weeks":[10,11,12,13,14,15,16,17],"weekday":4,"start":5,"end":6,"room":""}],"capacity":60,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A121124","name":"科技论文撰写方法","teacher":"姜世杰","timeText":"第9-15周 周一；第10-14周 周五","slots":[{"weeks":[9,10,11,12,13,14,15],"weekday":0,"start":7,"end":8,"room":""},{"weeks":[10,11,12,13,14],"weekday":4,"start":5,"end":6,"room":""}],"capacity":104,"category":"普通","credits":1.5,"grade":"五级制"},{"id":"A123291","name":"人工智能基础","teacher":"叶柠","timeText":"第1-8周 周五","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":4,"start":9,"end":12,"room":""}],"capacity":150,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A119286","name":"经济学思想与应用","teacher":"阎双、兰博","timeText":"第1-8周 周五","slots":[{"weeks":[1,2,3,4,5,6,7,8],"weekday":4,"start":9,"end":12,"room":""}],"capacity":104,"category":"科学与探索","credits":2.0,"grade":"百分制"},{"id":"A122979","name":"公路交通与驾驶技术","teacher":"周世华","timeText":"第1-4、6-8、11周 周六","slots":[{"weeks":[1,2,3,4,6,7,8,11],"weekday":5,"start":9,"end":12,"room":""}],"capacity":900,"category":"科学与探索","credits":2.0,"grade":"百分制"}];
+</script>
+<script>
+(() => {
+  "use strict";
+
+  const DAYS = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+  const WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5]; // 周日作为一周的开始，显示在最左列
+  const CAT_KEY = { "普通": "general", "科学与探索": "science" };
+  const ROW_H = 58;
+  const REQ_SCI = 3;
+  const REQ_GEN = 2;
+
+  const allPeriods = COURSES.flatMap(c => c.slots.flatMap(s => {
+    const out = [];
+    for (let p = s.start; p <= s.end; p++) out.push(p);
+    return out;
+  }));
+  const MIN_P = 1;
+  const MAX_P = Math.max(...allPeriods);
+  const WEEKS = [...new Set(COURSES.flatMap(c => c.slots.flatMap(s => s.weeks)))].sort((a, b) => a - b);
+  const byId = new Map(COURSES.map(c => [c.id, c]));
+
+  const state = {
+    cat: "all",
+    q: "",
+    selected: null,
+    chosen: [],
+    phase: "select",
+    overrides: {},
+    mult: 1.5,
+    history: [],
+    highlightId: null
+  };
+  let lastPlan = null;
+
+  const $ = (id) => document.getElementById(id);
+  const calendar = $("calendar");
+  const panel = $("panel");
+  const searchInput = $("search");
+  const workspace = $("workspace");
+  const catFilter = $("catFilter");
+  const scenarioSeg = $("scenarioSeg");
+  const bidsBody = $("bidsBody");
+  const bidsGoal = $("bidsGoal");
+  const bidsBudget = $("bidsBudget");
+  const bidsWarning = $("bidsWarning");
+  const bidsFootNote = $("bidsFootNote");
+  const bidsLede = $("bidsLede");
+  const copyBtn = $("copyBtn");
+  const multInput = $("multInput");
+  const sbCredits = $("sbCredits");
+  const sbSci = $("sbSci");
+  const sbGen = $("sbGen");
+  const sbSciFill = $("sbSciFill");
+  const sbGenFill = $("sbGenFill");
+  const sbStatus = $("sbStatus");
+  const sbNeeds = $("sbNeeds");
+  const sbGenNote = $("sbGenNote");
+  const sbCandidates = $("sbCandidates");
+  const undoBtn = $("undoBtn");
+  const primaryBtn = $("primaryBtn");
+
+  const esc = (value) => String(value).replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+  const fmt = (n) => Number(n).toLocaleString("zh-CN");
+  const fmtCredits = (n) => {
+    const v = Math.round(n * 10) / 10;
+    return Number.isInteger(v) ? String(v) : v.toFixed(1);
+  };
+  const fmtPct = (p) => {
+    const v = Math.max(0, Math.min(1, p)) * 100;
+    if (v >= 99.95) return "100%";
+    if (v <= 0.05) return "0%";
+    if (v < 10) return `${v.toFixed(1)}%`;
+    return `${v.toFixed(0)}%`;
+  };
+  const clampInt = (value, min, max) => Math.min(max, Math.max(min, Math.round(Number(value))));
+
+  $("statCourses").textContent = COURSES.length;
+  $("statCapacity").textContent = fmt(COURSES.reduce((sum, c) => sum + c.capacity, 0));
+  $("statWeeks").textContent = `${WEEKS[0]}–${WEEKS[WEEKS.length - 1]}`;
+
+  // ---------- 画骨架 ----------
+  const corner = document.createElement("div");
+  corner.className = "cal-corner";
+  corner.textContent = "节次";
+  calendar.appendChild(corner);
+
+  const dayHeads = new Array(7);
+  const dayCols = new Array(7);
+  WEEK_ORDER.forEach((d, pos) => {
+    const name = DAYS[d];
+    const head = document.createElement("div");
+    head.className = "day-head" + (d >= 5 ? " weekend" : "");
+    head.style.gridColumn = String(pos + 2);
+    head.style.gridRow = "1";
+    head.innerHTML = `<span class="day-name">${name}</span><span class="day-count"></span>`;
+    calendar.appendChild(head);
+    dayHeads[d] = head;
+
+    const col = document.createElement("div");
+    col.className = "day-col" + (d >= 5 ? " weekend" : "");
+    col.style.gridColumn = String(pos + 2);
+    col.style.gridRow = "2";
+    col.style.height = `${(MAX_P - MIN_P + 1) * ROW_H}px`;
+    calendar.appendChild(col);
+    dayCols[d] = col;
+  });
+
+  const axis = document.createElement("div");
+  axis.className = "time-axis";
+  axis.style.gridColumn = "1";
+  axis.style.gridRow = "2";
+  for (let p = MIN_P; p <= MAX_P; p++) {
+    const cell = document.createElement("div");
+    cell.className = "time-cell";
+    cell.style.height = `${ROW_H}px`;
+    cell.textContent = `第${p}节`;
+    axis.appendChild(cell);
+  }
+  calendar.appendChild(axis);
+
+  // ---------- 选课与候选池 ----------
+  function chosenCourses() {
+    return state.chosen.map((id) => byId.get(id)).filter(Boolean);
+  }
+
+  function weeksOverlap(a, b) {
+    let i = 0, j = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) return true;
+      if (a[i] < b[j]) i++; else j++;
+    }
+    return false;
+  }
+
+  // 显示合并为单周课表，但冲突按实际上课周次判断
+  function slotsConflict(sa, sb) {
+    return sa.weekday === sb.weekday
+      && sa.start <= sb.end && sb.start <= sa.end
+      && weeksOverlap(sa.weeks, sb.weeks);
+  }
+
+  function coursesConflict(a, b) {
+    for (const sa of a.slots) {
+      for (const sb of b.slots) {
+        if (slotsConflict(sa, sb)) return true;
+      }
+    }
+    return false;
+  }
+
+  function poolInfo() {
+    const chosenSet = new Set(state.chosen);
+    const selected = chosenCourses();
+    const visible = [];
+    const excluded = [];
+    const excludedBy = { conflict: 0, same: 0 };
+    for (const c of COURSES) {
+      if (chosenSet.has(c.id)) {
+        visible.push(c);
+        continue;
+      }
+      let sameName = false;
+      let conflict = false;
+      for (const ch of selected) {
+        if (ch.name === c.name) { sameName = true; break; }
+        if (coursesConflict(c, ch)) { conflict = true; break; }
+      }
+      if (sameName) {
+        excluded.push({ course: c, reason: "同名" });
+        excludedBy.same++;
+      } else if (conflict) {
+        excluded.push({ course: c, reason: "冲突" });
+        excludedBy.conflict++;
+      } else {
+        visible.push(c);
+      }
+    }
+    return { visible, excluded, excludedBy, chosenSet };
+  }
+
+  function matchesFilter(c) {
+    if (state.cat !== "all" && c.category !== state.cat) return false;
+    const q = state.q.trim().toLowerCase();
+    if (q && !`${c.name} ${c.teacher} ${c.id}`.toLowerCase().includes(q)) return false;
+    return true;
+  }
+
+  function summarize(courses) {
+    let sci = 0, gen = 0;
+    for (const c of courses) {
+      if (c.category === "科学与探索") sci += c.credits;
+      else gen += c.credits;
+    }
+    const overflow = Math.max(0, sci - REQ_SCI);
+    const effGen = gen + overflow;
+    return {
+      sci, gen, overflow, effGen,
+      satisfied: sci >= REQ_SCI - 1e-9 && effGen >= REQ_GEN - 1e-9,
+      total: sci + gen
+    };
+  }
+
+  function snapshot() {
+    state.history.push({
+      chosen: state.chosen.slice(),
+      phase: state.phase,
+      overrides: { ...state.overrides }
+    });
+    if (state.history.length > 100) state.history.shift();
+  }
+
+  function undo() {
+    const snap = state.history.pop();
+    if (!snap) return;
+    state.chosen = snap.chosen;
+    state.phase = snap.phase;
+    state.overrides = snap.overrides;
+    state.selected = null;
+    render();
+  }
+
+  function addChosen(id) {
+    if (state.chosen.includes(id)) return;
+    const course = byId.get(id);
+    if (!course) return;
+    const pool = poolInfo();
+    if (pool.chosenSet.has(id) || !pool.visible.some((c) => c.id === id)) return;
+    snapshot();
+    state.chosen.push(id);
+    state.phase = "select";
+    render();
+  }
+
+  function removeChosen(id) {
+    if (!state.chosen.includes(id)) return;
+    snapshot();
+    state.chosen = state.chosen.filter((x) => x !== id);
+    delete state.overrides[id];
+    render();
+  }
+
+  function toggleChosen(id) {
+    if (state.chosen.includes(id)) removeChosen(id);
+    else addChosen(id);
+  }
+
+  function toggleHighlight(id) {
+    state.highlightId = state.highlightId === id ? null : id;
+    render();
+    if (state.highlightId && window.matchMedia("(max-width: 1400px)").matches) {
+      const first = calendar.querySelector(".block.highlight");
+      if (first && first.scrollIntoView) first.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+
+  function clearAll() {
+    snapshot();
+    state.chosen = [];
+    state.overrides = {};
+    state.phase = "select";
+    state.selected = null;
+    state.highlightId = null;
+    render();
+  }
+
+  // ---------- 出价模型 ----------
+  function binomCdf(n, p, k) {
+    if (k < 0) return 0;
+    if (k >= n) return 1;
+    if (p <= 0) return 1;
+    if (p >= 1) return 0;
+    let term = Math.exp(n * Math.log1p(-p));
+    let sum = term;
+    const ratio = p / (1 - p);
+    for (let j = 0; j < k; j++) {
+      term *= (n - j) / (j + 1) * ratio;
+      sum += term;
+    }
+    return Math.min(1, sum);
+  }
+
+  // 其他报名者出价在 1–100 间均匀、同价随机时，出价 b 的录取概率。
+  function winProb(N, C, b) {
+    N = clampInt(N, 1, 450);
+    if (N <= C) return 1;
+    const n = N - 1;
+    const q = (100 - b + 0.5) / 100;
+    if (q <= 0) return 1;
+    if (q >= 1) return 0;
+    if (q <= 0.5) return binomCdf(n, q, C - 1);
+    return 1 - binomCdf(n, 1 - q, n - C);
+  }
+
+  function probTable(N, C) {
+    const arr = new Float64Array(101);
+    for (let b = 1; b <= 100; b++) arr[b] = winProb(N, C, b);
+    return arr;
+  }
+
+  // 给定出价向量，计算达标概率与期望获得学分。
+  function evalPlan(items, bids) {
+    let dist = new Float64Array(35);
+    dist[0] = 1;
+    let exp = 0;
+    for (let i = 0; i < items.length; i++) {
+      const c = items[i].course;
+      const p = items[i].probs[bids[i]];
+      exp += p * c.credits;
+      const cu = Math.round(c.credits * 2);
+      const nxt = new Float64Array(35);
+      for (let s = 0; s <= 6; s++) {
+        for (let g = 0; g <= 4; g++) {
+          const pr = dist[s * 5 + g];
+          if (pr === 0) continue;
+          nxt[s * 5 + g] += pr * (1 - p);
+          let ns = s;
+          let ng = g;
+          if (c.category === "科学与探索") {
+            const total = s + cu;
+            ns = Math.min(6, total);
+            if (total > 6) ng = Math.min(4, g + (total - 6));
+          } else {
+            ng = Math.min(4, g + cu);
+          }
+          nxt[ns * 5 + ng] += pr * p;
+        }
+      }
+      dist = nxt;
+    }
+    return { goal: dist[34], exp };
+  }
+
+  function betterPlan(a, b) {
+    const EPS = 1e-12;
+    if (a.goal > b.goal + EPS) return true;
+    if (a.goal < b.goal - EPS) return false;
+    return a.exp > b.exp + EPS;
+  }
+
+  function optimizeBids(items) {
+    const n = items.length;
+    for (const it of items) it.probs = probTable(it.N, it.course.capacity);
+
+    function improve(start) {
+      let bids = start.slice();
+      let ev = evalPlan(items, bids);
+      for (let round = 0; round < 40; round++) {
+        let changed = false;
+        // 单门课程范围内尝试所有出价
+        let total = bids.reduce((a, b) => a + b, 0);
+        for (let i = 0; i < n; i++) {
+          const others = total - bids[i];
+          const maxB = 100 - others;
+          let bestB = bids[i];
+          let bestEv = ev;
+          for (let b = 1; b <= maxB; b++) {
+            if (b === bids[i]) continue;
+            const trial = bids.slice();
+            trial[i] = b;
+            const e = evalPlan(items, trial);
+            if (betterPlan(e, bestEv)) { bestEv = e; bestB = b; }
+          }
+          if (bestB !== bids[i]) {
+            total += bestB - bids[i];
+            bids[i] = bestB;
+            ev = bestEv;
+            changed = true;
+          }
+        }
+        // 两门课程之间转移权重，跳出“偏押一门”的局部最优
+        if (!changed) {
+          let bestMove = null;
+          for (let i = 0; i < n; i++) {
+            for (let j = 0; j < n; j++) {
+              if (i === j) continue;
+              for (let k = 1; k < bids[i]; k++) {
+                const trial = bids.slice();
+                trial[i] -= k;
+                trial[j] += k;
+                const e = evalPlan(items, trial);
+                if (!bestMove || betterPlan(e, bestMove.ev)) bestMove = { trial, ev: e };
+              }
+            }
+          }
+          if (bestMove && betterPlan(bestMove.ev, ev)) {
+            bids = bestMove.trial;
+            ev = bestMove.ev;
+            changed = true;
+          }
+        }
+        if (!changed) break;
+      }
+      return { bids, ev };
+    }
+
+    const starts = [];
+    // 起点一：各投 1，再逐点贪心加码
+    (() => {
+      const greedy = new Array(n).fill(1);
+      let remaining = 100 - n;
+      let gev = evalPlan(items, greedy);
+      while (remaining > 0) {
+        let best = null;
+        for (let i = 0; i < n; i++) {
+          const trial = greedy.slice();
+          trial[i]++;
+          const e = evalPlan(items, trial);
+          if (!best || betterPlan(e, best.ev)) best = { i, ev: e };
+        }
+        if (!betterPlan(best.ev, gev)) break;
+        greedy[best.i]++;
+        gev = best.ev;
+        remaining--;
+      }
+      starts.push(greedy);
+    })();
+    // 起点二：均分
+    (() => {
+      const base = Math.floor(100 / n);
+      const extra = 100 - base * n;
+      const equal = new Array(n).fill(Math.max(1, base));
+      for (let i = 0; i < extra; i++) equal[i % n]++;
+      starts.push(equal);
+    })();
+    // 起点三：各 1（由坐标上升自行分配）
+    starts.push(new Array(n).fill(1));
+
+    let best = null;
+    for (const start of starts) {
+      const bids = start.slice();
+      const res = improve(bids);
+      if (!best || betterPlan(res.ev, best.ev)) best = res;
+    }
+    const bids = best.bids;
+    const used = bids.reduce((a, b) => a + b, 0);
+    return {
+      bids,
+      probs: bids.map((b, i) => items[i].probs[b]),
+      used,
+      goal: best.ev.goal,
+      exp: best.ev.exp
+    };
+  }
+
+  function expectedApplicants(course) {
+    if (Object.prototype.hasOwnProperty.call(state.overrides, course.id)) {
+      return clampInt(state.overrides[course.id], 1, 450);
+    }
+    return Math.min(450, Math.max(1, Math.round(course.capacity * state.mult)));
+  }
+
+  // ---------- 日历渲染 ----------
+  function groupOcc(occ) {
+    const map = new Map();
+    for (const { course, slot } of occ) {
+      const key = `${slot.weekday}-${slot.start}-${slot.end}`;
+      let g = map.get(key);
+      if (!g) {
+        g = { key, weekday: slot.weekday, start: slot.start, end: slot.end, items: [], seen: new Set() };
+        map.set(key, g);
+      }
+      if (g.seen.has(course.id)) continue;
+      g.seen.add(course.id);
+      g.items.push({ course, room: slot.room });
+    }
+    return [...map.values()];
+  }
+
+  function assignLanes(groups) {
+    const sorted = [...groups].sort((a, b) => a.start - b.start || a.end - b.end);
+    const clusters = [];
+    for (const g of sorted) {
+      const last = clusters[clusters.length - 1];
+      if (last && g.start <= last.end) {
+        last.groups.push(g);
+        last.end = Math.max(last.end, g.end);
+      } else {
+        clusters.push({ groups: [g], end: g.end });
+      }
+    }
+    for (const cluster of clusters) {
+      const laneEnds = [];
+      for (const g of cluster.groups) {
+        let lane = laneEnds.findIndex((end) => end < g.start);
+        if (lane === -1) {
+          lane = laneEnds.length;
+          laneEnds.push(g.end);
+        } else {
+          laneEnds[lane] = g.end;
+        }
+        g.lane = lane;
+      }
+      for (const g of cluster.groups) g.laneCount = laneEnds.length;
+    }
+  }
+
+  function periodText(a, b) {
+    return a === b ? `第${a}节` : `第${a}–${b}节`;
+  }
+
+  function createBlock(g) {
+    const cats = new Set(g.items.map((it) => it.course.category));
+    const catClass = cats.size === 1 ? `cat-${CAT_KEY[[...cats][0]]}` : "cat-mixed";
+    const chosenSet = new Set(state.chosen);
+    const chosenCount = g.items.reduce((n, it) => n + (chosenSet.has(it.course.id) ? 1 : 0), 0);
+    const allChosen = chosenCount > 0 && chosenCount === g.items.length;
+    const highlighted = !!state.highlightId && g.items.some((it) => it.course.id === state.highlightId);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `block ${catClass}${allChosen ? " chosen" : ""}${chosenCount ? " has-chosen" : ""}${highlighted ? " highlight" : ""}${state.selected === g.key ? " selected" : ""}`;
+    btn.dataset.key = g.key;
+    btn.setAttribute("aria-pressed", String(state.selected === g.key));
+    btn.setAttribute("aria-label", `${DAYS[g.weekday]} ${periodText(g.start, g.end)}，${g.items.length}门课${chosenCount ? `，其中 ${chosenCount} 门已选` : ""}`);
+    btn.title = `${DAYS[g.weekday]} ${periodText(g.start, g.end)} · ${g.items.length} 门课${chosenCount ? ` · 已选 ${chosenCount} 门` : ""}`;
+
+    btn.style.top = `${(g.start - MIN_P) * ROW_H + 3}px`;
+    btn.style.height = `${(g.end - g.start + 1) * ROW_H - 6}px`;
+    btn.style.left = `calc(${(g.lane / g.laneCount) * 100}% + 3px)`;
+    btn.style.width = `calc(${(1 / g.laneCount) * 100}% - 6px)`;
+
+    const head = document.createElement("div");
+    head.className = "block-head";
+    head.innerHTML = `<span class="block-time">${g.start}–${g.end}节</span><span class="block-count">${allChosen ? "已选" : `${g.items.length}门`}</span>`;
+
+    const list = document.createElement("div");
+    list.className = "block-names";
+    for (const { course } of g.items) {
+      const nm = document.createElement("span");
+      nm.className = `block-name nm-${CAT_KEY[course.category]}${chosenSet.has(course.id) ? " chosen-nm" : ""}${state.highlightId === course.id ? " highlight-nm" : ""}`;
+      nm.textContent = course.name;
+      nm.title = `${course.name} · ${course.teacher} · ${course.timeText}`;
+      list.appendChild(nm);
+    }
+
+    btn.append(head, list);
+    btn.addEventListener("click", () => {
+      state.selected = state.selected === g.key ? null : g.key;
+      render();
+      if (state.selected && window.matchMedia("(max-width: 1400px)").matches) {
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    });
+    return btn;
+  }
+
+  function updateBar(pool) {
+    const chosen = chosenCourses();
+    const s = summarize(chosen);
+    sbCredits.textContent = fmtCredits(s.total);
+    sbSci.textContent = fmtCredits(Math.min(s.sci, REQ_SCI));
+    sbGen.textContent = fmtCredits(Math.min(s.effGen, REQ_GEN));
+    sbSciFill.style.width = `${Math.min(1, s.sci / REQ_SCI) * 100}%`;
+    sbGenFill.style.width = `${Math.min(1, s.effGen / REQ_GEN) * 100}%`;
+    sbGenNote.textContent = s.overflow > 0 ? `含科学溢出 ${fmtCredits(s.overflow)}` : "科学溢出可抵";
+
+    if (!chosen.length) {
+      sbStatus.textContent = "尚未选课";
+      sbStatus.className = "sb-status idle";
+      sbNeeds.textContent = "至少 3 科学与探索学分 + 2 普通学分；科学溢出可抵普通。";
+    } else if (s.satisfied) {
+      sbStatus.textContent = "已达标";
+      sbStatus.className = "sb-status ok";
+      sbNeeds.textContent = `已满足 3 科学 + 2 普通要求${s.overflow > 0 ? `（其中 ${fmtCredits(s.overflow)} 学分科学抵普通）` : ""}。`;
+    } else {
+      sbStatus.textContent = "未达标";
+      sbStatus.className = "sb-status warn";
+      const parts = [];
+      if (s.sci < REQ_SCI - 1e-9) parts.push(`科学 ${fmtCredits(REQ_SCI - s.sci)} 学分`);
+      if (s.effGen < REQ_GEN - 1e-9) parts.push(`普通 ${fmtCredits(REQ_GEN - s.effGen)} 学分`);
+      const note = s.effGen < REQ_GEN - 1e-9 ? "（科学溢出可抵普通）" : "";
+      sbNeeds.textContent = `还需：${parts.join("、")}${note}`;
+    }
+
+    sbCandidates.textContent = `可选 ${pool.visible.length - chosen.length} 门 · 已排除 ${pool.excluded.length} 门`;
+    sbCandidates.title = `已排除：时间冲突 ${pool.excludedBy.conflict} 门，同名课程 ${pool.excludedBy.same} 门`;
+    undoBtn.disabled = state.history.length === 0;
+    if (state.phase === "bids") {
+      primaryBtn.textContent = "重新选择";
+      primaryBtn.disabled = false;
+    } else {
+      primaryBtn.textContent = "停止选择并计算";
+      primaryBtn.disabled = chosen.length === 0;
+    }
+  }
+
+  // ---------- 面板 ----------
+  function renderPlan() {
+    const chosen = chosenCourses();
+    const s = summarize(chosen);
+    panel.innerHTML = `
+      <p class="panel-kicker">选课计划</p>
+      <h2 class="panel-title">${chosen.length ? `已选 ${chosen.length} 门 · ${fmtCredits(s.total)} 学分` : "还没有选课"}</h2>
+      ${chosen.length ? `<div class="plan-list">${chosen.map((c) => `
+        <div class="plan-item cat-${CAT_KEY[c.category]}">
+          <div class="plan-head">
+            <h3>${esc(c.name)}</h3>
+            <button type="button" class="plan-remove" data-remove="${esc(c.id)}">移出</button>
+          </div>
+          <p class="plan-meta">${esc(c.teacher)} · ${esc(c.category)} · ${fmtCredits(c.credits)} 学分 · 容量 ${c.capacity}</p>
+          <p class="plan-time">${esc(c.timeText)}</p>
+          <button type="button" class="plan-view${state.highlightId === c.id ? " active" : ""}" data-view="${esc(c.id)}" aria-pressed="${state.highlightId === c.id}">${state.highlightId === c.id ? "取消高亮" : "查看课程安排"}</button>
+        </div>`).join("")}</div>` : `<p class="empty">点击左侧任意课程块，在右侧课程卡片中点“选择此课”加入。时间冲突或同名的课程会自动从候选名单中移除。</p>`}
+      <div class="plan-rules">
+        <b>学分要求</b><br>
+        科学与探索 ≥ 3 学分；普通 ≥ 2 学分。<br>
+        科学学分超过 3 分的部分，可抵普通学分。<br>
+        <b>冲突规则</b><br>
+        显示为单周课表；冲突按实际上课周次判断：同一星期、节次重叠且周次有交集才冲突。
+      </div>
+      <p class="panel-hint">${chosen.length ? "继续点选课程可加选；点上方“停止选择并计算”生成出价方案。" : "选择过程中可随时用“上一步”撤销。"}</p>
+    `;
+    panel.querySelectorAll(".plan-remove").forEach((btn) => {
+      btn.addEventListener("click", () => removeChosen(btn.dataset.remove));
+    });
+    panel.querySelectorAll(".plan-view").forEach((btn) => {
+      btn.addEventListener("click", () => toggleHighlight(btn.dataset.view));
+    });
+  }
+
+  function renderDetail(g) {
+    const cards = g.items.map(({ course: c, room }) => {
+      const ck = CAT_KEY[c.category];
+      const isChosen = state.chosen.includes(c.id);
+      const isHighlighted = state.highlightId === c.id;
+      return `
+        <article class="course-card cat-${ck}">
+          <div class="cc-head">
+            <h3>${esc(c.name)}</h3>
+            <span class="tag tag-${ck}">${esc(c.category)}</span>
+          </div>
+          <p class="cc-sub">${esc(c.teacher)} · ${esc(c.id)}</p>
+          <p class="cc-time">${esc(c.timeText)}</p>
+          <ul class="cc-meta">
+            <li>容量 ${c.capacity}</li>
+            <li>${fmtCredits(c.credits)} 学分</li>
+            <li>${esc(c.grade)}</li>
+            ${room ? `<li>地点 ${esc(room)}</li>` : ""}
+          </ul>
+          <div class="cc-actions">
+            <button type="button" class="cc-select${isChosen ? " chosen" : ""}" data-pick="${esc(c.id)}">${isChosen ? "✓ 已选（点击退选）" : "＋ 选择此课"}</button>
+            <button type="button" class="cc-highlight${isHighlighted ? " active" : ""}" data-view="${esc(c.id)}" aria-pressed="${isHighlighted}">${isHighlighted ? "取消高亮" : "查看课程安排"}</button>
+          </div>
+        </article>`;
+    }).join("");
+
+    panel.innerHTML = `
+      <button type="button" class="panel-back">← 返回选课计划</button>
+      <p class="panel-kicker">${DAYS[g.weekday]}</p>
+      <h2 class="panel-title">${periodText(g.start, g.end)} · ${g.items.length} 门课</h2>
+      <div class="course-list">${cards}</div>
+    `;
+    panel.querySelector(".panel-back").addEventListener("click", () => {
+      state.selected = null;
+      render();
+    });
+    panel.querySelectorAll(".cc-select").forEach((btn) => {
+      btn.addEventListener("click", () => toggleChosen(btn.dataset.pick));
+    });
+    panel.querySelectorAll(".cc-highlight").forEach((btn) => {
+      btn.addEventListener("click", () => toggleHighlight(btn.dataset.view));
+    });
+  }
+
+  // ---------- 出价方案渲染 ----------
+  function renderBids() {
+    const chosen = chosenCourses();
+    if (!chosen.length) return;
+    const summary = summarize(chosen);
+    const items = chosen.map((c) => ({ course: c, N: expectedApplicants(c) }));
+    const result = optimizeBids(items);
+    const used = result.used;
+    lastPlan = { items, result };
+
+    scenarioSeg.querySelectorAll(".sc-btn").forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(Number(btn.dataset.mult) === state.mult));
+    });
+    multInput.value = state.mult;
+
+    bidsLede.textContent = `共 ${chosen.length} 门 · ${fmtCredits(summary.total)} 学分 · ${summary.satisfied ? "已满足学分要求" : "尚未满足学分要求"}`;
+
+    if (!summary.satisfied) {
+      const parts = [];
+      if (summary.sci < REQ_SCI - 1e-9) parts.push(`科学 ${fmtCredits(REQ_SCI - summary.sci)} 学分`);
+      if (summary.effGen < REQ_GEN - 1e-9) parts.push(`普通 ${fmtCredits(REQ_GEN - summary.effGen)} 学分`);
+      bidsWarning.hidden = false;
+      bidsWarning.innerHTML = `即使所选 ${chosen.length} 门课全部中签，仍未满足要求（还差 ${parts.join("、")}）。建议用“上一步”返回继续选课；下表以“最大化期望学分”为目标给出出价，达标概率为 0%。`;
+    } else {
+      bidsWarning.hidden = true;
+      bidsWarning.innerHTML = "";
+    }
+
+    bidsBody.innerHTML = items.map((it, i) => {
+      const c = it.course;
+      const p = result.probs[i];
+      const ck = CAT_KEY[c.category];
+      return `
+        <tr>
+          <td><div class="bt-name">${esc(c.name)}</div><div class="bt-sub">${esc(c.teacher)} · ${esc(c.id)}</div></td>
+          <td><span class="tag tag-${ck}">${esc(c.category)}</span><span class="bt-credit">${fmtCredits(c.credits)} 学分</span></td>
+          <td class="num">${c.capacity}</td>
+          <td><input type="number" class="n-input" min="1" max="450" step="1" value="${it.N}" data-n="${esc(c.id)}" aria-label="预计报名人数"></td>
+          <td class="num"><b class="bt-bid">${result.bids[i]}</b><span class="bt-bid-unit">权重</span></td>
+          <td><div class="bt-prob"><b>${fmtPct(p)}</b></div><div class="prob-track"><div class="prob-fill" style="width:${(p * 100).toFixed(1)}%"></div></div></td>
+        </tr>`;
+    }).join("");
+
+    bidsBody.querySelectorAll(".n-input").forEach((inp) => {
+      inp.addEventListener("change", () => {
+        const id = inp.dataset.n;
+        let v = Math.round(Number(inp.value));
+        if (!Number.isFinite(v)) v = expectedApplicants(byId.get(id));
+        v = clampInt(v, 1, 450);
+        state.overrides[id] = v;
+        render();
+      });
+    });
+
+    bidsGoal.textContent = fmtPct(result.goal);
+    bidsBudget.textContent = `${used} / 100`;
+    bidsFootNote.innerHTML = `合计出价 <b>${used}</b> / 100 权重${used < 100 ? `，剩余 <b>${100 - used}</b> 权重未分配` : ""}；模型下达标概率 <b>${fmtPct(result.goal)}</b>。`;
+  }
+
+  // ---------- 主渲染 ----------
+  function render() {
+    const pool = poolInfo();
+    const display = pool.visible.filter((c) => pool.chosenSet.has(c.id) || matchesFilter(c));
+    updateBar(pool);
+
+    const isBids = state.phase === "bids";
+    document.body.classList.toggle("bids-mode", isBids);
+    workspace.classList.toggle("bids-mode", isBids);
+
+    if (isBids) {
+      renderBids();
+      return;
+    }
+
+    const occ = [];
+    for (const course of display) {
+      for (const slot of course.slots) occ.push({ course, slot });
+    }
+    const groups = groupOcc(occ);
+    const groupMap = new Map();
+
+    for (let d = 0; d < 7; d++) {
+      const col = dayCols[d];
+      col.replaceChildren();
+      const dayGroups = groups.filter((g) => g.weekday === d);
+      assignLanes(dayGroups);
+      for (const g of dayGroups) {
+        g.items.sort((a, b) => a.course.name.localeCompare(b.course.name, "zh-CN"));
+        groupMap.set(g.key, g);
+        col.appendChild(createBlock(g));
+      }
+      const ids = new Set(occ.filter((o) => o.slot.weekday === d).map((o) => o.course.id));
+      dayHeads[d].querySelector(".day-count").textContent = `${ids.size}门`;
+    }
+
+    if (state.selected && !groupMap.has(state.selected)) state.selected = null;
+    if (state.selected) renderDetail(groupMap.get(state.selected));
+    else renderPlan();
+  }
+
+  // ---------- 事件 ----------
+  catFilter.querySelectorAll(".cf-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.cat = btn.dataset.cat;
+      state.selected = null;
+      catFilter.querySelectorAll(".cf-btn").forEach((b) => {
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+      render();
+    });
+  });
+
+  searchInput.addEventListener("input", () => {
+    state.q = searchInput.value;
+    state.selected = null;
+    render();
+  });
+
+  scenarioSeg.querySelectorAll(".sc-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.mult = Number(btn.dataset.mult);
+      state.overrides = {};
+      render();
+    });
+  });
+
+  multInput.addEventListener("change", () => {
+    let v = Number(multInput.value);
+    if (!Number.isFinite(v) || v <= 0) v = state.mult;
+    state.mult = Math.min(10, Math.max(0.1, Math.round(v * 10) / 10));
+    state.overrides = {};
+    render();
+  });
+
+  undoBtn.addEventListener("click", undo);
+
+  primaryBtn.addEventListener("click", () => {
+    if (state.phase === "bids") {
+      clearAll();
+      return;
+    }
+    if (!state.chosen.length) return;
+    snapshot();
+    state.phase = "bids";
+    state.selected = null;
+    render();
+  });
+
+  copyBtn.addEventListener("click", () => {
+    if (!lastPlan) return;
+    const { items, result } = lastPlan;
+    const lines = ["【选课出价方案】"];
+    items.forEach((it, i) => {
+      lines.push(`${i + 1}. ${it.course.name}（${it.course.teacher}）｜出价 ${result.bids[i]} 权重｜中标概率 ${fmtPct(result.probs[i])}｜容量 ${it.course.capacity}｜预计报名 ${it.N}`);
+    });
+    lines.push(`合计出价 ${result.used} / 100 权重；模型下达标概率 ${fmtPct(result.goal)}`);
+    lines.push("假设：预计报名人数 = 容量 × 竞争倍数（可逐门修改）；其他学生出价在 1–100 间均匀分布；各课程独立；出价即扣。");
+    const text = lines.join("\n");
+    const done = () => {
+      const old = copyBtn.textContent;
+      copyBtn.textContent = "已复制";
+      setTimeout(() => { copyBtn.textContent = old; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, () => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  });
+
+  function fallbackCopy(text, done) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      done();
+    } catch (e) { /* 忽略：剪贴板不可用 */ }
+    document.body.removeChild(ta);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
